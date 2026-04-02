@@ -1,0 +1,44 @@
+import pandas as pd
+import plotly.express as px
+import ipywidgets as widgets
+from ipywidgets import interact
+
+# 1. Adatok betöltése
+# A fájl neve a Colab környezetedben (ügyelj rá, hogy a fájl fel legyen töltve!)
+file_name = 'korona_hun.xlsx - koronahun.csv'
+
+try:
+    df = pd.read_csv(file_name)
+    
+    # Dátum oszlop konvertálása és rendezése
+    df['Dátum'] = pd.to_datetime(df['Dátum'])
+    df = df.sort_values('Dátum')
+
+    # Csak a numerikus oszlopokat hagyjuk meg a kiválasztáshoz (kivéve a dátumot)
+    metrics = df.select_dtypes(include=['number']).columns.tolist()
+
+    # 2. Megjelenítő függvény létrehozása
+    @interact(Szempont=widgets.Dropdown(options=metrics, value='Új esetek száma', description='Válassz:'))
+    def update_plot(Szempont):
+        fig = px.line(df, x='Dátum', y=Szempont, 
+                      title=f'Idősoros vizualizáció: {Szempont}',
+                      labels={'Dátum': 'Idő (napok)', Szempont: 'Mennyiség'},
+                      template='plotly_white')
+        
+        # Interaktív elemek finomhangolása
+        fig.update_traces(line_color='#2c3e50', line_width=2)
+        fig.update_layout(
+            hovermode="x unified",
+            xaxis=dict(rangeselector=dict(buttons=list([
+                dict(count=1, label="1m", step="month", stepmode="backward"),
+                dict(count=6, label="6m", step="month", stepmode="backward"),
+                dict(count=1, label="1y", step="year", stepmode="backward"),
+                dict(step="all")
+            ])), rangeslider=dict(visible=True), type="date")
+        )
+        fig.show()
+
+except FileNotFoundError:
+    print(f"Hiba: A '{file_name}' fájl nem található. Kérlek, töltsd fel a Colab-ba!")
+except Exception as e:
+    print(f"Váratlan hiba történt: {e}")
